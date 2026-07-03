@@ -28,7 +28,7 @@ final class ClienteControllerTest extends TestCase
         $_ENV['JWT_SECRET'] = 'test_secret_key';
         $_ENV['JWT_TTL'] = '3600';
 
-        $usuarioRepository = new InMemoryUsuarioRepository();
+        $usuarioRepository = new ClienteInMemoryUsuarioRepository();
         $usuarioRepository->seed(new Usuario('Juan', 'Vendedor', 'vendedor@test.com', 'secret123', 'vendedor', 1));
         $usuarioRepository->seed(new Usuario('Ana', 'Lector', 'lector@test.com', 'secret123', 'lector', 2));
 
@@ -58,6 +58,19 @@ final class ClienteControllerTest extends TestCase
         $this->assertSame('Juan', $content[0]['nombre']);
     }
 
+    public function test_listar_retorna_500_si_el_servicio_falla(): void
+    {
+        $this->clienteService
+            ->method('listar')
+            ->willThrowException(new \RuntimeException('Fallo al listar clientes.'));
+
+        $response = $this->controller->listar(new Request());
+
+        $this->assertSame(500, $response->getStatusCode());
+        $content = json_decode($response->getContent(), true);
+        $this->assertSame('Fallo al listar clientes.', $content['error']);
+    }
+
     public function test_crear_retorna_201(): void
     {
         $this->clienteService
@@ -78,6 +91,33 @@ final class ClienteControllerTest extends TestCase
         $this->assertSame(201, $response->getStatusCode());
         $content = json_decode($response->getContent(), true);
         $this->assertSame('Juan', $content['nombre']);
+    }
+
+    public function test_crear_envia_datos_al_servicio(): void
+    {
+        $this->clienteService
+            ->expects($this->once())
+            ->method('crear')
+            ->with($this->callback(static function (array $data): bool {
+                self::assertSame('Juan', $data['nombre']);
+                self::assertSame('Pérez', $data['apellido']);
+                self::assertSame('juan@example.com', $data['email']);
+                return true;
+            }))
+            ->willReturn(['id' => 1, 'nombre' => 'Juan', 'apellido' => 'Pérez']);
+
+        $request = $this->crearRequestConToken([
+            'nombre' => 'Juan',
+            'apellido' => 'Pérez',
+            'email' => 'juan@example.com',
+            'telefono' => '123456789',
+            'dni' => '12345678',
+            'ubicacion' => 'Buenos Aires',
+        ]);
+
+        $response = $this->controller->crear($request);
+
+        $this->assertSame(201, $response->getStatusCode());
     }
 
     public function test_crear_como_lector_retorna_403(): void
@@ -213,6 +253,32 @@ final class ClienteControllerTest extends TestCase
         $this->assertSame('Ana', $content['nombre']);
     }
 
+    public function test_actualizar_envia_id_al_servicio(): void
+    {
+        $this->clienteService
+            ->expects($this->once())
+            ->method('actualizar')
+            ->with($this->callback(static function (array $data): bool {
+                self::assertSame(3, $data['id']);
+                self::assertSame('Ana', $data['nombre']);
+                return true;
+            }))
+            ->willReturn(['id' => 3, 'nombre' => 'Ana', 'apellido' => 'López']);
+
+        $request = $this->crearRequestConToken([
+            'nombre' => 'Ana',
+            'apellido' => 'López',
+            'email' => 'ana@example.com',
+            'telefono' => '999',
+            'dni' => '888',
+            'ubicacion' => 'Córdoba',
+        ]);
+
+        $response = $this->controller->actualizar($request, ['id' => '3']);
+
+        $this->assertSame(200, $response->getStatusCode());
+    }
+
     public function test_actualizar_cliente_inexistente_retorna_404(): void
     {
         $this->clienteService
@@ -244,6 +310,17 @@ final class ClienteControllerTest extends TestCase
         $this->assertSame(400, $response->getStatusCode());
     }
 
+    public function test_rutas_definen_endpoints_de_clientes(): void
+    {
+        $routes = ClienteController::rutas();
+
+        $this->assertSame('/api/clientes', $routes->get('clientes.listar')->getPath());
+        $this->assertSame('/api/clientes', $routes->get('clientes.crear')->getPath());
+        $this->assertSame(['GET'], $routes->get('clientes.listar')->getMethods());
+        $this->assertSame(['POST'], $routes->get('clientes.crear')->getMethods());
+        $this->assertSame(['PUT'], $routes->get('clientes.actualizar')->getMethods());
+    }
+
     /** @param array<string, mixed>|string $data */
     private function crearRequestConToken(array|string $data, bool $vendedor = true): Request
     {
@@ -256,7 +333,7 @@ final class ClienteControllerTest extends TestCase
     }
 }
 
-final class InMemoryUsuarioRepository implements UsuarioRepositoryInterface
+final class ClienteInMemoryUsuarioRepository implements UsuarioRepositoryInterface
 {
     /** @var array<int, Usuario> */
     private array $usuarios = [];

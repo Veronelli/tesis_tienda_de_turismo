@@ -13,6 +13,23 @@ use Doctrine\DBAL\DriverManager;
 
 final class HealthController
 {
+    /** @var callable(string):void */
+    private $envLoader;
+
+    /** @var callable(array<string, mixed>):object */
+    private $connectionFactory;
+
+    public function __construct(?callable $envLoader = null, ?callable $connectionFactory = null)
+    {
+        $this->envLoader = $envLoader ?? static function (string $path): void {
+            EnvLoader::load($path);
+        };
+
+        $this->connectionFactory = $connectionFactory ?? static function (array $params): object {
+            return DriverManager::getConnection($params);
+        };
+    }
+
     public function check(): JsonResponse
     {
         $data = [
@@ -28,8 +45,8 @@ final class HealthController
     public function checkDb(): JsonResponse
     {
         try {
-            EnvLoader::load(dirname(__DIR__, 4) . '/.env');
-            $conn = DriverManager::getConnection(MariaDbConfig::connectionParams());
+            ($this->envLoader)(dirname(__DIR__, 4) . '/.env');
+            $conn = ($this->connectionFactory)(MariaDbConfig::connectionParams());
             $conn->getNativeConnection();
 
             $data = [

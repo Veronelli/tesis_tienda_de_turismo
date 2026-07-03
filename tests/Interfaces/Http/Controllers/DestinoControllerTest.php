@@ -20,7 +20,7 @@ final class DestinoControllerTest extends TestCase
     private DestinoService $destinoService;
     private DestinoController $controller;
     private InMemoryDestinoRepository $repository;
-    private InMemoryUsuarioRepository $usuarioRepository;
+    private DestinoInMemoryUsuarioRepository $usuarioRepository;
 
     protected function setUp(): void
     {
@@ -30,7 +30,7 @@ final class DestinoControllerTest extends TestCase
         $this->repository = new InMemoryDestinoRepository();
         $this->repository->seed(new Destino('Buenos Aires', 'Buenos Aires', 'Argentina', 1));
 
-        $this->usuarioRepository = new InMemoryUsuarioRepository();
+        $this->usuarioRepository = new DestinoInMemoryUsuarioRepository();
         $this->usuarioRepository->seed(new Usuario('Juan', 'Vendedor', 'vendedor@test.com', 'secret123', 'vendedor', 1));
         $this->usuarioRepository->seed(new Usuario('Ana', 'Lector', 'lector@test.com', 'secret123', 'lector', 2));
 
@@ -50,6 +50,23 @@ final class DestinoControllerTest extends TestCase
         $content = json_decode($response->getContent(), true);
         $this->assertCount(1, $content);
         $this->assertSame('Buenos Aires', $content[0]['ciudad']);
+    }
+
+    public function test_listar_retorna_500_si_el_servicio_falla(): void
+    {
+        $repository = $this->createMock(DestinoRepositoryInterface::class);
+        $repository->method('findAll')->willThrowException(new \RuntimeException('Fallo al listar destinos.'));
+
+        $controller = new DestinoController(
+            new DestinoService($repository),
+            new ObtenerUsuarioPorIdUseCase($this->usuarioRepository),
+        );
+
+        $response = $controller->listar(new Request());
+
+        $this->assertSame(500, $response->getStatusCode());
+        $content = json_decode($response->getContent(), true);
+        $this->assertSame('Fallo al listar destinos.', $content['error']);
     }
 
     public function test_crear_retorna_201(): void
@@ -145,6 +162,15 @@ final class DestinoControllerTest extends TestCase
         $this->assertSame(400, $response->getStatusCode());
     }
 
+    public function test_rutas_definen_endpoints_de_destinos(): void
+    {
+        $routes = DestinoController::rutas();
+
+        $this->assertSame('/api/destinos', $routes->get('destinos.listar')->getPath());
+        $this->assertSame(['POST'], $routes->get('destinos.crear')->getMethods());
+        $this->assertSame(['PUT'], $routes->get('destinos.actualizar')->getMethods());
+    }
+
     /** @param array<string, mixed>|string $data */
     private function crearRequestConToken(array|string $data, string $rol = 'admin'): Request
     {
@@ -200,7 +226,7 @@ final class InMemoryDestinoRepository implements DestinoRepositoryInterface
     }
 }
 
-final class InMemoryUsuarioRepository implements UsuarioRepositoryInterface
+final class DestinoInMemoryUsuarioRepository implements UsuarioRepositoryInterface
 {
     /** @var array<int, Usuario> */
     private array $usuarios = [];
