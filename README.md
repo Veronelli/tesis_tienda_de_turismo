@@ -16,7 +16,7 @@ Proyecto PHP 8.2 con Apache, MariaDB y Doctrine ORM.
 - `config/`: rutas y configuración
 - `bin/`: scripts CLI
 - `tienda_de_turismo_admin_export.sql`: estructura de la base
-- `tienda_de_turismo_admin_data.sql`: solo datos (`INSERT`)
+- `tienda_de_turismo_admin_data.sql`: solo datos (`INSERT`), regenerado desde MariaDB
 
 ## Instalación en XAMPP o LAMPP
 
@@ -87,6 +87,24 @@ Tenés exportaciones listas:
 
 - `tienda_de_turismo_admin_export.sql`: solo estructura
 - `tienda_de_turismo_admin_data.sql`: solo datos
+
+### Exportar datos desde MariaDB
+
+El proyecto incluye un script para generar el dump de datos desde la base activa y escribirlo en `tienda_de_turismo_admin_data.sql`.
+
+Requiere que la máquina tenga disponible `pdo_mysql` o, como alternativa, el comando `mysqldump`.
+
+```bash
+composer db:export-data
+```
+
+Uso alternativo con parámetros:
+
+```bash
+php bin/export_mariadb_data_sql.php [ruta/.env] [archivo.sql]
+```
+
+Exporta las tablas `usuarios`, `destinos`, `clientes`, `hoteles`, `paquetes` y `consultas`. Si existen tablas pivote de relación de paquetes con hoteles, también las incluye.
 
 Orden recomendado para restaurar todo:
 

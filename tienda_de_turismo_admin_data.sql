@@ -122,4 +122,5 @@ INSERT INTO `paquetes` VALUES
 ('Tokio Experience','Tecnología, cultura y gastronomía japonesa.','2027-03-12','2027-03-22',5980000.00,1,NULL,NULL,20,'2026-06-26 14:54:09','2026-06-26 14:54:09',1,1,0,0,0),
 ('Dubái Lujo','Arquitectura moderna, compras y desierto.','2027-04-05','2027-04-13',6420000.00,1,NULL,NULL,21,'2026-06-26 14:54:09','2026-06-26 14:54:09',1,1,0,0,0);
 INSERT INTO `usuarios` VALUES
-('admin','admin','admin@admin.com','$2y$10$vHfvxq5SnIwI5UwzcDGM0e1EkMdP8FCJmggsI1HNivSk4wfA5hMnO','Vendedor',1,'2026-06-08 14:43:46','2026-06-08 14:53:41');
+('admin','admin','admin@admin.com','$2y$10$vHfvxq5SnIwI5UwzcDGM0e1EkMdP8FCJmggsI1HNivSk4wfA5hMnO','Vendedor',1,'2026-06-08 14:43:46','2026-06-08 14:53:41'),
+('guest', 'guest', 'guest@guest.com', '$2y$10$lCj2LvtOb8t85lnV6P3BHOrCqfTTpxL7uiuPxIXd5rsR8vWNHu8dS', 'Lector', 2, '2026-07-01 21:38:55', '2026-07-01 21:38:55');
