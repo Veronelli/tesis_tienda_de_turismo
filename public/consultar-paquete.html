@@ -17,6 +17,10 @@
       -webkit-font-smoothing: antialiased;
     }
 
+    html {
+      scroll-behavior: smooth;
+    }
+
     .topbar {
       position: fixed;
       top: 0;
@@ -83,6 +87,19 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 24px;
+    }
+
+    .section-cta {
+      display: flex;
+      justify-content: flex-end;
+      margin: 0 0 16px;
+    }
+
+    .saber-mas-btn {
+      width: auto;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 0.92rem;
     }
 
     .detail-card {
@@ -162,6 +179,60 @@
       color: #1a1a2e;
       margin-bottom: 20px;
     }
+
+    .privacy-warning {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      background: #fff7ed;
+      border: 1px solid #f59e0b;
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin-bottom: 18px;
+      color: #7c2d12;
+      font-size: 0.92rem;
+      line-height: 1.45;
+    }
+
+    .privacy-warning strong {
+      display: block;
+      margin-bottom: 4px;
+      color: #9a3412;
+    }
+
+    .privacy-warning__icon {
+      flex: 0 0 auto;
+      width: 20px;
+      height: 20px;
+      margin-top: 2px;
+      color: #f97316;
+    }
+
+    @media (max-width: 768px) {
+      .page-wrap {
+        padding: 62px 14px 40px;
+      }
+
+      .section-cta {
+        justify-content: stretch;
+      }
+
+      .saber-mas-btn {
+        width: 100%;
+      }
+
+      .pkg-detail-section {
+        grid-template-columns: 1fr;
+      }
+
+      .detail-card__img {
+        height: 180px;
+      }
+
+      .form-card {
+        padding: 18px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -177,6 +248,10 @@
 
   <a href="buscar-paquetes.html" class="back-link">&larr; Volver a paquetes</a>
 
+  <div class="section-cta">
+    <button type="button" class="btn btn-primary saber-mas-btn" onclick="irAlFormulario()">Saber más</button>
+  </div>
+
   <div class="pkg-detail-section">
 
     <!-- Package Detail -->
@@ -188,8 +263,15 @@
     </div>
 
     <!-- Consultation Form -->
-    <div class="form-card">
+    <div class="form-card" id="form-consulta-card">
       <h3>Consultar este paquete</h3>
+      <div class="privacy-warning" role="note" aria-label="Advertencia de privacidad">
+        <svg class="privacy-warning__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+        <div>
+          <strong>Importante: no ingreses datos personales reales.</strong>
+          Esta es una instancia pública. Usá datos de ejemplo como <em>María</em>, <em>González</em>, <em>maria.ejemplo@email.com</em> o <em>11 1111 1111</em> para probar el formulario.
+        </div>
+      </div>
       <form id="form-consulta" onsubmit="return enviarConsulta(event)">
         <div class="form-group">
           <label for="nombre">Nombre *</label>
@@ -282,6 +364,10 @@
       '<div class="info-row"><span class="label">Fechas</span><span class="value">' + escapeHtml(fechas) + '</span></div>' +
       '<div class="price">$ ' + precio + '</div>' +
       '</div>';
+  }
+
+  function irAlFormulario() {
+    document.getElementById('form-consulta-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   async function cargarPaquete() {
