@@ -49,7 +49,10 @@ class ClienteService
         if ($cliente === null) {
             return null;
         }
-        return $this->serializarCliente($cliente);
+
+        $clienteSerializado = $this->serializarCliente($cliente);
+
+        return $clienteSerializado;
     }
 
     /** @param array{id:int,nombre:string,apellido:string,email:string,telefono:string,dni:string,ubicacion:string} $datos */

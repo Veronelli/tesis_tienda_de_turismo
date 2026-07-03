@@ -107,4 +107,35 @@ final class LoginControllerTest extends TestCase
 
         $this->assertSame(401, $response->getStatusCode());
     }
+
+    public function test_login_usa_campo_contrasena(): void
+    {
+        $this->loginUseCase
+            ->expects($this->once())
+            ->method('execute')
+            ->with('user@test.com', 'pass123')
+            ->willReturn('token_generado.abc.def');
+
+        $request = new Request([], [], [], [], [], ['CONTENT_TYPE' => 'application/json'], json_encode([
+            'email' => 'user@test.com',
+            'contrasena' => 'pass123',
+        ]));
+
+        $response = $this->controller->login($request);
+
+        $this->assertSame(200, $response->getStatusCode());
+        $content = json_decode($response->getContent(), true);
+        $this->assertSame('token_generado.abc.def', $content['token']);
+    }
+
+    public function test_rutas_definen_endpoint_de_login(): void
+    {
+        $routes = LoginController::rutas();
+        $route = $routes->get('usuarios.login');
+
+        $this->assertNotNull($route);
+        $this->assertSame('/api/usuarios/login', $route->getPath());
+        $this->assertSame(['POST'], $route->getMethods());
+        $this->assertSame('login', $route->getDefault('_action'));
+    }
 }

@@ -47,7 +47,7 @@ final class ActualizarHotelUseCaseTest extends TestCase
 
         $this->hotelRepo->expects($this->once())->method('update')->with($hotel);
 
-        $input = new ActualizarHotelInput(1, 'Hotel Modificado', 'Nueva Calle 789', 2);
+        $input = new ActualizarHotelInput(1, 'Hotel Modificado', 'Nueva Calle 789', 'Descripcion actualizada', 2);
         $resultado = $this->useCase->execute($input);
 
         $this->assertSame('Hotel Modificado', $resultado->nombre());
@@ -65,7 +65,7 @@ final class ActualizarHotelUseCaseTest extends TestCase
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('Hotel no encontrado.');
 
-        $input = new ActualizarHotelInput(999, 'Hotel', 'Calle', 1);
+        $input = new ActualizarHotelInput(999, 'Hotel', 'Calle', 'Descripcion', 1);
         $this->useCase->execute($input);
     }
 
@@ -86,7 +86,7 @@ final class ActualizarHotelUseCaseTest extends TestCase
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('Destino no encontrado.');
 
-        $input = new ActualizarHotelInput(1, 'Hotel', 'Calle', 999);
+        $input = new ActualizarHotelInput(1, 'Hotel', 'Calle', 'Descripcion', 999);
         $this->useCase->execute($input);
     }
 }

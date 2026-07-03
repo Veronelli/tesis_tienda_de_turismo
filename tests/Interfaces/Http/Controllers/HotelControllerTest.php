@@ -19,7 +19,7 @@ final class HotelControllerTest extends TestCase
 
     private HotelService $hotelService;
     private HotelController $controller;
-    private InMemoryUsuarioRepository $usuarioRepository;
+    private HotelInMemoryUsuarioRepository $usuarioRepository;
     private string $tokenVendedor;
     private string $tokenLector;
 
@@ -29,7 +29,7 @@ final class HotelControllerTest extends TestCase
         $_ENV['JWT_TTL'] = '3600';
 
         $this->hotelService = $this->createHotelServiceMock();
-        $this->usuarioRepository = new InMemoryUsuarioRepository();
+        $this->usuarioRepository = new HotelInMemoryUsuarioRepository();
         $this->usuarioRepository->seed(new Usuario('Juan', 'Vendedor', 'vendedor@test.com', 'secret123', 'vendedor', 1));
         $this->usuarioRepository->seed(new Usuario('Ana', 'Lector', 'lector@test.com', 'secret123', 'lector', 2));
 
@@ -58,6 +58,19 @@ final class HotelControllerTest extends TestCase
         $this->assertSame('Hotel A', $content[0]['nombre']);
     }
 
+    public function test_listar_retorna_500_si_el_servicio_falla(): void
+    {
+        $this->hotelService
+            ->method('listar')
+            ->willThrowException(new \RuntimeException('Fallo al listar hoteles.'));
+
+        $response = $this->controller->listar(new Request());
+
+        $this->assertSame(500, $response->getStatusCode());
+        $content = json_decode($response->getContent(), true);
+        $this->assertSame('Fallo al listar hoteles.', $content['error']);
+    }
+
     public function test_crear_retorna_201(): void
     {
         $this->hotelService
@@ -75,6 +88,30 @@ final class HotelControllerTest extends TestCase
         $this->assertSame(201, $response->getStatusCode());
         $content = json_decode($response->getContent(), true);
         $this->assertSame('Hotel Nuevo', $content['nombre']);
+    }
+
+    public function test_crear_envia_datos_al_servicio(): void
+    {
+        $this->hotelService
+            ->expects($this->once())
+            ->method('crear')
+            ->with($this->callback(static function (array $data): bool {
+                self::assertSame('Hotel Nuevo', $data['nombre']);
+                self::assertSame('Calle 123', $data['ubicacion']);
+                self::assertSame(1, $data['destino_id']);
+                return true;
+            }))
+            ->willReturn(['id' => 1, 'nombre' => 'Hotel Nuevo']);
+
+        $request = $this->crearRequestConToken([
+            'nombre' => 'Hotel Nuevo',
+            'ubicacion' => 'Calle 123',
+            'destino_id' => 1,
+        ]);
+
+        $response = $this->controller->crear($request);
+
+        $this->assertSame(201, $response->getStatusCode());
     }
 
     public function test_crear_con_datos_invalidos_retorna_400(): void
@@ -139,6 +176,29 @@ final class HotelControllerTest extends TestCase
         $this->assertSame('Hotel Actualizado', $content['nombre']);
     }
 
+    public function test_actualizar_envia_id_al_servicio(): void
+    {
+        $this->hotelService
+            ->expects($this->once())
+            ->method('actualizar')
+            ->with($this->callback(static function (array $data): bool {
+                self::assertSame(9, $data['id']);
+                self::assertSame('Hotel Actualizado', $data['nombre']);
+                return true;
+            }))
+            ->willReturn(['id' => 9, 'nombre' => 'Hotel Actualizado']);
+
+        $request = $this->crearRequestConToken([
+            'nombre' => 'Hotel Actualizado',
+            'ubicacion' => 'Calle 456',
+            'destino_id' => 1,
+        ]);
+
+        $response = $this->controller->actualizar($request, ['id' => '9']);
+
+        $this->assertSame(200, $response->getStatusCode());
+    }
+
     public function test_actualizar_como_lector_retorna_403(): void
     {
         $request = $this->crearRequestConToken([
@@ -182,6 +242,15 @@ final class HotelControllerTest extends TestCase
         $this->assertSame(400, $response->getStatusCode());
     }
 
+    public function test_rutas_definen_endpoints_de_hoteles(): void
+    {
+        $routes = HotelController::rutas();
+
+        $this->assertSame('/api/hoteles', $routes->get('hoteles.listar')->getPath());
+        $this->assertSame(['POST'], $routes->get('hoteles.crear')->getMethods());
+        $this->assertSame(['PUT'], $routes->get('hoteles.actualizar')->getMethods());
+    }
+
     /** @param array<string, mixed>|string $data */
     private function crearRequestConToken(array|string $data, bool $vendedor = true): Request
     {
@@ -193,7 +262,7 @@ final class HotelControllerTest extends TestCase
     }
 }
 
-final class InMemoryUsuarioRepository implements UsuarioRepositoryInterface
+final class HotelInMemoryUsuarioRepository implements UsuarioRepositoryInterface
 {
     /** @var array<int, Usuario> */
     private array $usuarios = [];

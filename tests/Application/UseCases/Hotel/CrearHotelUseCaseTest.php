@@ -39,7 +39,7 @@ final class CrearHotelUseCaseTest extends TestCase
 
         $this->hotelRepo->expects($this->once())->method('save');
 
-        $input = new CrearHotelInput('Hotel Test', 'Calle 123', 1);
+        $input = new CrearHotelInput('Hotel Test', 'Calle 123', 'Descripcion del hotel', 1);
         $hotel = $this->useCase->execute($input);
 
         $this->assertSame('Hotel Test', $hotel->nombre());
@@ -57,7 +57,7 @@ final class CrearHotelUseCaseTest extends TestCase
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('Destino no encontrado.');
 
-        $input = new CrearHotelInput('Hotel Test', 'Calle 123', 999);
+        $input = new CrearHotelInput('Hotel Test', 'Calle 123', 'Descripcion del hotel', 999);
         $this->useCase->execute($input);
     }
 }

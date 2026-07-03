@@ -8,6 +8,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
 use TiendaTurismo\GestionDatos\Application\Services\ConsultaService;
 use TiendaTurismo\GestionDatos\Application\UseCases\Usuario\ObtenerUsuarioPorIdUseCase;
+use TiendaTurismo\GestionDatos\Domain\Exceptions\DuplicadoException;
 use TiendaTurismo\GestionDatos\Domain\Models\Usuario;
 use TiendaTurismo\GestionDatos\Domain\Repositories\UsuarioRepositoryInterface;
 use TiendaTurismo\GestionDatos\Infrastructure\Security\JwtService;
@@ -167,6 +168,79 @@ final class ConsultaControllerTest extends TestCase
         $this->assertSame('Datos inválidos.', $content['error']);
     }
 
+    public function test_crear_sin_token_retorna_401(): void
+    {
+        $request = new Request([], [], [], [], [], ['CONTENT_TYPE' => 'application/json'], json_encode([
+            'paquete_id' => 1,
+            'mensaje' => 'Quiero información.',
+            'nombre' => 'Juan',
+            'apellido' => 'Pérez',
+            'email' => 'juan@test.com',
+        ]));
+
+        $response = $this->controller->crear($request);
+
+        $this->assertSame(401, $response->getStatusCode());
+        $content = json_decode((string) $response->getContent(), true);
+        $this->assertSame('No autorizado.', $content['error']);
+    }
+
+    public function test_crear_retorna_409_si_hay_duplicado(): void
+    {
+        $this->consultaService
+            ->method('crear')
+            ->willThrowException(new DuplicadoException('Ya existe una consulta para ese cliente.'));
+
+        $request = $this->requestConToken([
+            'paquete_id' => 1,
+            'mensaje' => 'Quiero información.',
+            'nombre' => 'Juan',
+            'apellido' => 'Pérez',
+            'email' => 'juan@test.com',
+            'telefono' => '123456789',
+            'dni' => '12345678',
+            'ubicacion' => 'Buenos Aires',
+        ]);
+
+        $response = $this->controller->crear($request);
+
+        $this->assertSame(409, $response->getStatusCode());
+        $content = json_decode((string) $response->getContent(), true);
+        $this->assertSame('Ya existe una consulta para ese cliente.', $content['error']);
+    }
+
+    public function test_crear_envia_datos_al_servicio(): void
+    {
+        $this->consultaService
+            ->expects($this->once())
+            ->method('crear')
+            ->with($this->callback(static function (array $data): bool {
+                self::assertSame(1, $data['paquete_id']);
+                self::assertSame('Quiero información.', $data['mensaje']);
+                self::assertSame('Juan', $data['nombre']);
+                self::assertSame('Pérez', $data['apellido']);
+                self::assertSame('juan@test.com', $data['email']);
+
+                return true;
+            }))
+            ->willReturn(['id' => 1, 'estado' => 'pendiente']);
+
+        $request = $this->requestConToken([
+            'paquete_id' => 1,
+            'mensaje' => 'Quiero información.',
+            'nombre' => 'Juan',
+            'apellido' => 'Pérez',
+            'email' => 'juan@test.com',
+            'telefono' => '123456789',
+            'dni' => '12345678',
+            'ubicacion' => 'Buenos Aires',
+        ]);
+
+        $response = $this->controller->crear($request);
+
+        $this->assertSame(201, $response->getStatusCode());
+    }
+
     public function test_listar_retorna_consultas(): void
     {
         $this->consultaService
@@ -203,6 +277,52 @@ final class ConsultaControllerTest extends TestCase
         $response = $this->controller->listar($request);
 
         $this->assertSame(200, $response->getStatusCode());
+    }
+
+    public function test_listar_envia_filtros_normalizados(): void
+    {
+        $this->consultaService
+            ->expects($this->once())
+            ->method('listar')
+            ->with($this->callback(static function (array $filtros): bool {
+                self::assertSame('En Proceso', $filtros['estado']);
+                self::assertSame('caliente', $filtros['calificacion']);
+                self::assertSame('Ana', $filtros['cliente']);
+                self::assertSame(5, $filtros['paquete_id']);
+                self::assertSame('2026-07-01', $filtros['fecha_desde']);
+                self::assertSame('2026-07-31', $filtros['fecha_hasta']);
+
+                return true;
+            }))
+            ->willReturn([]);
+
+        $request = $this->requestConToken([], true, false);
+        $request->query->add([
+            'estado' => 'En Proceso',
+            'calificacion' => 'Caliente',
+            'cliente' => 'Ana',
+            'paquete_id' => '5',
+            'fecha_desde' => '2026-07-01',
+            'fecha_hasta' => '2026-07-31',
+        ]);
+
+        $response = $this->controller->listar($request);
+
+        $this->assertSame(200, $response->getStatusCode());
+    }
+
+    public function test_listar_retorna_500_si_el_servicio_falla(): void
+    {
+        $this->consultaService
+            ->method('listar')
+            ->willThrowException(new \Exception('Fallo al listar consultas.'));
+
+        $request = $this->requestConToken([], true, false);
+        $response = $this->controller->listar($request);
+
+        $this->assertSame(500, $response->getStatusCode());
+        $content = json_decode((string) $response->getContent(), true);
+        $this->assertSame('Fallo al listar consultas.', $content['error']);
     }
 
     public function test_listar_sin_token_retorna_401(): void
@@ -278,6 +398,32 @@ final class ConsultaControllerTest extends TestCase
         $this->assertSame('procesando', $content['estado']);
     }
 
+    public function test_actualizar_sin_token_retorna_401(): void
+    {
+        $request = new Request([], [], [], [], [], ['CONTENT_TYPE' => 'application/json'], json_encode(['estado' => 'procesando']));
+
+        $response = $this->controller->actualizar($request, ['id' => '1']);
+
+        $this->assertSame(401, $response->getStatusCode());
+        $content = json_decode((string) $response->getContent(), true);
+        $this->assertSame('No autorizado.', $content['error']);
+    }
+
+    public function test_actualizar_retorna_404_si_el_servicio_falla(): void
+    {
+        $this->consultaService
+            ->method('actualizar')
+            ->willThrowException(new \RuntimeException('Consulta no encontrada.'));
+
+        $request = $this->requestConToken(['estado' => 'procesando']);
+
+        $response = $this->controller->actualizar($request, ['id' => '1']);
+
+        $this->assertSame(404, $response->getStatusCode());
+        $content = json_decode((string) $response->getContent(), true);
+        $this->assertSame('Consulta no encontrada.', $content['error']);
+    }
+
     public function test_actualizar_como_lector_retorna_403(): void
     {
         $request = $this->requestConToken(['estado' => 'procesando'], false);
@@ -298,6 +444,16 @@ final class ConsultaControllerTest extends TestCase
         $this->assertSame(422, $response->getStatusCode());
         $content = json_decode((string) $response->getContent(), true);
         $this->assertSame('La calificación del lead no puede ser enviada por el cliente.', $content['error']);
+    }
+
+    public function test_rutas_definen_endpoints_de_consultas(): void
+    {
+        $routes = ConsultaController::rutas();
+
+        $this->assertSame('/api/consultas', $routes->get('consultas.listar')->getPath());
+        $this->assertSame(['GET'], $routes->get('consultas.obtener')->getMethods());
+        $this->assertSame(['POST'], $routes->get('consultas.crear')->getMethods());
+        $this->assertSame(['PUT'], $routes->get('consultas.actualizar')->getMethods());
     }
 
     /** @param array<string, mixed>|string $data */
