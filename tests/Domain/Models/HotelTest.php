@@ -15,7 +15,7 @@ final class HotelTest extends TestCase
     protected function setUp(): void
     {
         $this->destino = new Destino('Buenos Aires', 'CABA', 'Argentina', id: 1);
-        $this->hotel = new Hotel('Sheraton', 'Av. Corrientes 1234', $this->destino);
+        $this->hotel = new Hotel('Sheraton', 'Av. Corrientes 1234', 'Descripcion', $this->destino);
     }
 
     public function test_constructor_asigna_valores_correctamente(): void
@@ -38,7 +38,7 @@ final class HotelTest extends TestCase
 
     public function test_id_puede_ser_asignado_externamente(): void
     {
-        $hotel = new Hotel('Hotel Panamericano', 'Av. 9 de Julio 123', $this->destino, id: 10);
+        $hotel = new Hotel('Hotel Panamericano', 'Av. 9 de Julio 123', 'Descripcion', $this->destino, id: 10);
         $this->assertSame(10, $hotel->id());
     }
 
@@ -48,7 +48,7 @@ final class HotelTest extends TestCase
         $actualizacion = new \DateTimeImmutable('2024-06-01');
 
         $hotel = new Hotel(
-            'Hotel Panamericano', 'Av. 9 de Julio 123', $this->destino,
+            'Hotel Panamericano', 'Av. 9 de Julio 123', 'Descripcion', $this->destino,
             id: 3,
             fechaCreacion: $creacion,
             fechaActualizacion: $actualizacion,
@@ -86,7 +86,7 @@ final class HotelTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('nombre es obligatorio');
 
-        new Hotel('', 'Av. Corrientes 1234', $this->destino);
+        new Hotel('', 'Av. Corrientes 1234', 'Descripcion', $this->destino);
     }
 
     public function test_constructor_lanza_excepcion_si_ubicacion_esta_vacia(): void
@@ -94,29 +94,29 @@ final class HotelTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('ubicacion es obligatorio');
 
-        new Hotel('Sheraton', '', $this->destino);
+        new Hotel('Sheraton', '', 'Descripcion', $this->destino);
     }
 
     public function test_constructor_lanza_excepcion_si_nombre_excede_200_caracteres(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('nombre no puede superar 200 caracteres');
+        $this->expectExceptionMessage('nombre no puede superar 150 caracteres');
 
-        new Hotel(str_repeat('a', 201), 'Av. Corrientes 1234', $this->destino);
+        new Hotel(str_repeat('a', 201), 'Av. Corrientes 1234', 'Descripcion', $this->destino);
     }
 
     public function test_constructor_lanza_excepcion_si_ubicacion_excede_255_caracteres(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('ubicacion no puede superar 255 caracteres');
+        $this->expectExceptionMessage('ubicacion no puede superar 150 caracteres');
 
-        new Hotel('Sheraton', str_repeat('a', 256), $this->destino);
+        new Hotel('Sheraton', str_repeat('a', 256), 'Descripcion', $this->destino);
     }
 
     public function test_update_modifica_valores_correctamente(): void
     {
         $nuevoDestino = new Destino('Córdoba', 'Córdoba', 'Argentina', id: 2);
-        $this->hotel->update('Hotel Cordoba', 'Av. Colon 500', $nuevoDestino);
+        $this->hotel->update('Hotel Cordoba', 'Av. Colon 500', 'Descripcion nueva', $nuevoDestino);
 
         $this->assertSame('Hotel Cordoba', $this->hotel->nombre());
         $this->assertSame('Av. Colon 500', $this->hotel->ubicacion());
@@ -129,6 +129,7 @@ final class HotelTest extends TestCase
         $hotel = new Hotel(
             'Hotel Montevideo',
             'Rambla 123',
+            'Descripcion',
             $destino,
             id: 99,
             fechaCreacion: new \DateTimeImmutable('2025-01-01'),
