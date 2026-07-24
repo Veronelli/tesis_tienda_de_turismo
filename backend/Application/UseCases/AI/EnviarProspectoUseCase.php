@@ -21,9 +21,13 @@ final class EnviarProspectoUseCase implements ProspectoCalificadorInterface
     /** @return array{calificacion:string} */
     public function execute(string $mensaje, string $context = ''): array
     {
-        $prompt = $this->promptBuilder->build($mensaje, $context);
-        $response = $this->provider->generate($prompt);
+        try {
+            $prompt = $this->promptBuilder->build($mensaje, $context);
+            $response = $this->provider->generate($prompt);
 
-        return $this->validator->validate($response->text);
+            return $this->validator->validate($response->text);
+        } catch (\Throwable) {
+            return ['calificacion' => 'TIBIO'];
+        }
     }
 }
